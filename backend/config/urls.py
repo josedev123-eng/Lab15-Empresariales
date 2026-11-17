@@ -26,4 +26,5 @@ urlpatterns = [
     path('books/<int:pk>/', book_detail, name='book_detail'),
     path('movies/', include('movies.urls')),
     path('news/', include('news.urls')),
+    path('catalog/', include('catalog.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
