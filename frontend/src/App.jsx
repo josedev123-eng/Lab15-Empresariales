@@ -1,6 +1,8 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import ExamList from './pages/ExamList.jsx'
 import ExamForm from './pages/ExamForm.jsx'
+import CatalogPage from './pages/CatalogPage.jsx'
+import ProductForm from './pages/ProductForm.jsx'
 import { API_BASE_URL } from './services/api.js'
 
 export default function App() {
@@ -8,20 +10,24 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">Q</span>
+          <span className="brand-mark">T</span>
           <div>
-            <h1>Cuestionarios</h1>
-            <p className="brand-sub">Cliente React consumiendo la API del Laboratorio 8</p>
+            <h1>Tienda</h1>
+            <p className="brand-sub">Catálogo en React consumiendo la API de Django</p>
           </div>
         </div>
         <nav className="nav">
+          <Link to="/">Catálogo</Link>
           <Link to="/examenes">Exámenes</Link>
-          <Link to="/examenes/nuevo" className="nav-cta">Nuevo examen</Link>
+          <Link to="/productos/nuevo" className="nav-cta">Nuevo producto</Link>
         </nav>
       </header>
 
       <main className="content">
         <Routes>
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/productos/nuevo" element={<ProductForm />} />
+          <Route path="/productos/:id/editar" element={<ProductForm />} />
           <Route path="/examenes" element={<ExamList />} />
           <Route path="/examenes/nuevo" element={<ExamForm />} />
         </Routes>
