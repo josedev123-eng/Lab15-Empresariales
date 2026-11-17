@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createExam, getErrorMessage } from '../api/client.js'
+import { createExam } from '../services/examService.js'
+import { getErrorMessage } from '../services/api.js'
 
 export default function ExamForm() {
   const navigate = useNavigate()
@@ -22,7 +23,7 @@ export default function ExamForm() {
         title: form.title,
         description: form.description,
       })
-      navigate('/') // vuelve al listado
+      navigate('/examenes') // vuelve al listado
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -37,7 +38,7 @@ export default function ExamForm() {
           <h2>Nuevo examen</h2>
           <p className="card-sub">POST /quiz/exams/</p>
         </div>
-        <Link to="/" className="btn btn-ghost">Volver al listado</Link>
+        <Link to="/examenes" className="btn btn-ghost">Volver al listado</Link>
       </div>
 
       <form onSubmit={handleSubmit} noValidate>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteExam, getErrorMessage, listExams } from '../api/client.js'
+import { deleteExam, listExams } from '../services/examService.js'
+import { getErrorMessage } from '../services/api.js'
 
 function Skeleton() {
   return (
@@ -80,7 +81,7 @@ export default function ExamList() {
           <h2>Exámenes</h2>
           <p className="card-sub">{exams.length} registro(s) en la API</p>
         </div>
-        <Link to="/nuevo" className="btn btn-primary">Nuevo examen</Link>
+        <Link to="/examenes/nuevo" className="btn btn-primary">Nuevo examen</Link>
       </div>
 
       {exams.length === 0 ? (

@@ -1,7 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import ExamList from './pages/ExamList.jsx'
 import ExamForm from './pages/ExamForm.jsx'
-import { API_BASE_URL } from './api/client.js'
+import { API_BASE_URL } from './services/api.js'
 
 export default function App() {
   return (
@@ -15,15 +15,15 @@ export default function App() {
           </div>
         </div>
         <nav className="nav">
-          <Link to="/">Exámenes</Link>
-          <Link to="/nuevo" className="nav-cta">Nuevo examen</Link>
+          <Link to="/examenes">Exámenes</Link>
+          <Link to="/examenes/nuevo" className="nav-cta">Nuevo examen</Link>
         </nav>
       </header>
 
       <main className="content">
         <Routes>
-          <Route path="/" element={<ExamList />} />
-          <Route path="/nuevo" element={<ExamForm />} />
+          <Route path="/examenes" element={<ExamList />} />
+          <Route path="/examenes/nuevo" element={<ExamForm />} />
         </Routes>
       </main>
 
