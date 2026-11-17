@@ -12,3 +12,5 @@ __pycache__/
 
 # Django migrations (if you want to keep them generated locally)
 # quiz/migrations/
+# Imágenes subidas (se regeneran con seed_catalog)
+media/
