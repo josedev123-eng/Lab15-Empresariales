@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'library',
     'movies',
     'news',
+    'catalog',
     'rest_framework',
 ]
 
