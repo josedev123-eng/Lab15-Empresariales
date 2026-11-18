@@ -1,40 +1,112 @@
-# Laboratorio 12 — Consumo de la API del Laboratorio 8 desde React
+# Laboratorio 13 — Estructura de una aplicación de comercio electrónico
 
-**Curso:** Desarrollo de Aplicaciones Empresariales — Servicios Web (4-C24-A)
+**Curso:** Desarrollo de Aplicaciones Empresariales (4-C24-A)
 **Alumno:** Michael Montgomery Rosell
 
-Cliente en React que consume con **Axios** la API REST construida en el Laboratorio 8
-(Django + Django REST Framework), con **CORS** configurado para autorizar únicamente
-el origen del servidor de desarrollo de Vite.
+Catálogo de una tienda en línea: **Django + Django REST Framework** en el servidor y
+**React (Vite) + Axios** en el cliente. Parte del proyecto de la semana 12 (mismo
+repositorio base, misma configuración de CORS) y añade la aplicación `catalog` con los
+modelos `Category` y `Product`.
 
 ---
 
-## 1. Estructura del repositorio
+## 1. Reparto entre servidor y cliente
+
+| Responsabilidad | Servidor (`backend/`) | Cliente (`frontend/`) |
+|---|---|---|
+| Datos | Modelos `Category` y `Product`, migraciones, administrador | — |
+| Reglas y validación | Serializadores (precio ≥ 0, categoría existente, imagen válida) | Formularios controlados; muestra el error que devuelve la API |
+| Forma de la respuesta | `ProductSerializer` anida la categoría completa | Pinta tarjeta con imagen, precio y categoría sin pedir nada más |
+| Filtrado | `?category=<id>` y `?search=<texto>` | Botones de categoría cargados del API; pide `?category=` |
+| Comunicación | `ViewSet` + `DefaultRouter` bajo `/catalog/` | Carpeta `services/`: único sitio que usa Axios |
+| Seguridad entre orígenes | CORS solo para `localhost:5173` / `127.0.0.1:5173` | — |
+
+La idea clave: **una sola petición devuelve el producto con lo que la pantalla necesita**
+(`category` viene como objeto con `id`, `name` y `description`), y **ningún componente
+llama a Axios**: todos pasan por la capa de servicios.
+
+## 2. Estructura del repositorio
 
 ```
-Laboratorio12-Empresariales/
-├── backend/                 API del Laboratorio 8 (Django + DRF)
-│   ├── config/settings.py   CORS, middleware y apps instaladas
-│   ├── quiz/                app de exámenes y preguntas (recurso consumido)
-│   ├── quiz/fixtures/       datos de ejemplo para cargar con loaddata
-│   ├── manage.py
+Laboratorio13-Empresariales/
+├── backend/
+│   ├── config/                  settings (CORS, MEDIA) y urls raíz
+│   ├── catalog/                 app nueva del laboratorio 13
+│   │   ├── models.py            Category y Product
+│   │   ├── admin.py             listados, filtros y búsqueda
+│   │   ├── serializers.py       CategorySerializer, ProductSerializer (anidado)
+│   │   ├── views.py             CategoryViewSet, ProductViewSet
+│   │   ├── urls.py              DefaultRouter
+│   │   ├── tests.py             7 pruebas de la API
+│   │   └── management/commands/seed_catalog.py   3 categorías + 8 productos con imagen
+│   ├── quiz/ ...                apps de semanas anteriores (se conservan)
 │   └── requirements.txt
-├── frontend/                Cliente React (Vite + Axios)
-│   ├── src/api/client.js    dirección base y funciones listar / crear / eliminar
-│   ├── src/pages/ExamList.jsx   listado con los tres estados y borrado
-│   ├── src/pages/ExamForm.jsx   formulario de alta y error de validación
-│   ├── src/App.jsx          rutas `/` y `/nuevo`
-│   └── vite.config.js       puerto fijo 5173
+├── frontend/src/
+│   ├── services/
+│   │   ├── api.js               cliente Axios, dirección base y errores (único sitio)
+│   │   ├── productService.js    listar, obtener, crear, modificar, eliminar
+│   │   ├── categoryService.js   listar, obtener, crear, modificar, eliminar
+│   │   └── examService.js       servicio del laboratorio 12
+│   ├── pages/
+│   │   ├── CatalogPage.jsx      catálogo + filtro + tres estados + borrado
+│   │   └── ProductForm.jsx      alta y edición (misma pantalla)
+│   ├── components/ProductCard.jsx
+│   └── App.jsx                  rutas
 └── docs/
-    ├── capturas/            evidencia de los estados y de los errores
-    └── Entregable_Lab12_React.docx
+    ├── Entregable_Lab13_Catalogo.docx   diagrama, tabla de la API y capturas
+    └── capturas/
 ```
 
----
+## 3. Diagrama del catálogo
 
-## 2. Cómo levantar el servidor (backend)
+```
+┌──────────────────────┐ 1            N ┌───────────────────────────┐
+│ Category             │────────────────▶│ Product                   │
+│ id (PK)              │                 │ id (PK)                   │
+│ name  (único)        │                 │ name                      │
+│ description          │                 │ description               │
+└──────────────────────┘                 │ price      Decimal(10,2)  │
+                                         │ stock      PositiveInt    │
+                                         │ image      ImageField     │
+                                         │ category_id (FK, PROTECT) │
+                                         └───────────────────────────┘
+```
 
-Requiere Python 3.11 o superior.
+Imagen: `docs/capturas/16_diagrama_catalogo.png`.
+
+## 4. Tabla de la API
+
+| Método | Dirección | Uso |
+|---|---|---|
+| `GET` | `/catalog/categories/` | lista de categorías (filtro y lista desplegable) |
+| `POST` `PUT` `PATCH` `DELETE` | `/catalog/categories/` y `/catalog/categories/{id}/` | alta, modificación y baja de categorías |
+| `GET` | `/catalog/products/` | productos **con la categoría anidada** |
+| `GET` | `/catalog/products/?category={id}` | filtro por categoría en el servidor |
+| `GET` | `/catalog/products/?search={texto}` | búsqueda por nombre |
+| `GET` | `/catalog/products/{id}/` | un producto |
+| `POST` | `/catalog/products/` | crea un producto (`multipart`: `name`, `description`, `price`, `stock`, `category_id`, `image`) |
+| `PATCH` | `/catalog/products/{id}/` | modifica un producto (si no se envía `image`, se conserva) |
+| `DELETE` | `/catalog/products/{id}/` | elimina un producto |
+
+Ejemplo de respuesta de `GET /catalog/products/`:
+
+```json
+{
+  "id": 1,
+  "name": "Laptop Lenovo IdeaPad 15",
+  "description": "Core i5, 16 GB de RAM y SSD de 512 GB.",
+  "price": "2499.00",
+  "stock": 8,
+  "image": "http://127.0.0.1:8000/media/products/producto_01.jpg",
+  "category": { "id": 1, "name": "Tecnología", "description": "Computadoras, periféricos…" }
+}
+```
+
+Para escribir se envía solo `category_id`; para leer llega el objeto `category`.
+
+## 5. Cómo levantarlo
+
+### Servidor (Python 3.11 o superior)
 
 ```powershell
 cd backend
@@ -42,128 +114,50 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py loaddata examenes_iniciales.json   # datos de ejemplo (opcional)
+python manage.py seed_catalog          # 3 categorías y 8 productos con imagen
+python manage.py createsuperuser       # opcional, para entrar al administrador
 python manage.py runserver 127.0.0.1:8000
 ```
 
-La API queda en **http://127.0.0.1:8000** y se puede comprobar en el navegador:
+- API: http://127.0.0.1:8000/catalog/products/ (se ve la categoría anidada en el navegador)
+- Administrador: http://127.0.0.1:8000/admin/ → *Catálogo* → Categorías / Productos
+- Pruebas: `python manage.py test catalog`
 
-- http://127.0.0.1:8000/quiz/exams/ → listado paginado de exámenes
-- http://127.0.0.1:8000/quiz/questions/ → listado de preguntas
-- http://127.0.0.1:8000/quiz/questions/?exam=6 → filtro por examen
-- http://127.0.0.1:8000/quiz/questions/?search=Python → búsqueda por texto
-
-### Recursos que consume el cliente
-
-| Recurso | Dirección | Método | Uso en el cliente |
-|---|---|---|---|
-| Exámenes | `/quiz/exams/` | `GET` | carga el listado al montar la página |
-| Exámenes | `/quiz/exams/` | `POST` | crea un examen desde el formulario |
-| Examen | `/quiz/exams/{id}/` | `DELETE` | elimina una fila de la tabla |
-
-### Configuración de CORS (`backend/config/settings.py`)
-
-```python
-INSTALLED_APPS = [
-    ...
-    'corsheaders',
-    ...
-]
-
-MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
-    'corsheaders.middleware.CorsMiddleware',   # justo después del de seguridad
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    ...
-]
-
-# Solo el origen del cliente React. No se usa CORS_ALLOW_ALL_ORIGINS.
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-]
-CORS_ALLOW_CREDENTIALS = False
-```
-
-Se autorizan **solo** los dos nombres con los que Vite puede abrir la aplicación en el
-puerto 5173. Cualquier otro origen recibe la respuesta sin la cabecera
-`Access-Control-Allow-Origin` y el navegador bloquea la petición.
-
----
-
-## 3. Cómo levantar el cliente (frontend)
-
-Requiere Node.js 20 o superior.
+### Cliente (Node.js 20 o superior)
 
 ```powershell
 cd frontend
-npm install        # instala React, Vite, Axios y React Router
-npm run dev        # servidor de desarrollo en http://localhost:5173
+npm install
+npm run dev        # http://localhost:5173
 ```
 
-Abrir **http://localhost:5173**. Ese es el origen que el backend tiene autorizado.
+Abrir **http://localhost:5173** (origen autorizado en CORS). La dirección de la API se
+declara una sola vez en `frontend/src/services/api.js` (`API_BASE_URL`).
 
----
+## 6. Pantallas del cliente
 
-## 4. Qué origen espera cada lado
-
-| Lado | Escucha en | Espera peticiones de |
-|---|---|---|
-| Backend (Django) | `http://127.0.0.1:8000` | `http://localhost:5173` y `http://127.0.0.1:5173` |
-| Frontend (Vite) | `http://localhost:5173` | nada; solo llama a `http://127.0.0.1:8000` |
-
-La dirección de la API se declara **una sola vez**, en `frontend/src/api/client.js`
-(`API_BASE_URL`). Ningún componente escribe la URL a mano.
-
-Si se cambia el puerto de Vite hay que añadir el nuevo origen a `CORS_ALLOWED_ORIGINS`;
-si se abre el cliente como `http://127.0.0.1:5173`, el origen autorizado es el segundo
-de la lista.
-
----
-
-## 5. La pantalla y sus estados
-
-| Momento | Petición | Qué se muestra |
-|---|---|---|
-| Al entrar a `/` | `GET /quiz/exams/` dentro de `useEffect` | primero el **esqueleto de carga** (filas grises animadas) |
-| Respuesta correcta | — | **tabla** con ID, título, descripción, número de preguntas y botón Eliminar |
-| Respuesta fallida | — | **tarjeta de error** con el mensaje y el botón **Reintentar** |
-| Al pulsar Eliminar | `DELETE /quiz/exams/{id}/` y luego `GET` | la fila desaparece y el contador se actualiza sin recargar la página |
-| Al guardar en `/nuevo` | `POST /quiz/exams/` | vuelve al listado con el examen creado |
-| Si la API rechaza el alta | `POST` con 400 | alerta con el mensaje que devuelve la API |
-
-El estado de error se dibuja siempre que la petición falla, así que **nunca queda una
-pantalla en blanco**: ni con el servidor de Django apagado ni con el origen bloqueado
-por CORS.
-
----
-
-## 6. Evidencia de los errores provocados
-
-En `docs/capturas/`:
-
-| Archivo | Contenido |
+| Ruta | Pantalla |
 |---|---|
-| `01_estado_datos.png` | listado con datos reales de la API |
-| `02_estado_carga.png` | esqueleto de carga (respuesta retrasada a propósito) |
-| `03_formulario_alta.png` | formulario de alta con entradas controladas |
-| `04_alta_registrada.png` | examen creado con `POST`, ya visible en la tabla |
-| `05_borrado_refrescado.png` | fila eliminada con `DELETE` y lista refrescada |
-| `06_error_validacion.png` | error 400 de la API mostrado en el formulario |
-| `07_error_cors.png` | origen quitado de `CORS_ALLOWED_ORIGINS`: la pantalla muestra el estado de error |
-| `07_error_cors_consola.txt` | mensaje de la consola del navegador para el caso CORS |
-| `08_error_servidor_apagado.png` | Django apagado: estado de error, no pantalla en blanco |
-| `08_error_servidor_apagado_consola.txt` | consola del navegador con `net::ERR_CONNECTION_REFUSED` |
+| `/` | catálogo: esqueleto de carga → tarjetas → tarjeta de error con *Reintentar*; filtro por categoría |
+| `/productos/nuevo` | formulario controlado, categorías desde el API, envío con `POST` y vuelta al catálogo |
+| `/productos/:id/editar` | el mismo formulario precargado; `PATCH` con los mismos servicios |
+| `/examenes`, `/examenes/nuevo` | pantallas del laboratorio 12, ahora también por `examService` |
 
-Para reproducir el error de CORS: comentar los dos orígenes de `CORS_ALLOWED_ORIGINS`,
-reiniciar Django, recargar la página y leer la consola del navegador
-(`has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present`).
-Después se vuelven a habilitar los orígenes y todo funciona otra vez.
+Eliminar quita la tarjeta al instante y editar/crear vuelven a cargar el catálogo, sin
+recargar la página del navegador.
 
----
+## 7. Observaciones
 
-## 7. Entregable
+- La categoría usa `on_delete=PROTECT`: no se puede borrar una categoría que aún tiene productos.
+- `get_queryset` usa `select_related('category')`: el listado anidado cuesta 2 consultas
+  (conteo de la paginación + productos con el JOIN), sin una consulta por producto. Una
+  prueba lo comprueba con `assertNumQueries(2)`.
+- Las imágenes de ejemplo las genera `seed_catalog` con Pillow; la carpeta `backend/media/`
+  y la base `db.sqlite3` no se versionan.
+- `seed_catalog` es idempotente: se puede ejecutar varias veces.
+- El código de semanas anteriores (`quiz`, `library`, `movies`, `news`) se conserva sin cambios.
 
-El documento con la tabla de la pantalla, las capturas de los tres estados y las
-capturas de los dos errores provocados está en
-[`docs/Entregable_Lab12_React.docx`](docs/Entregable_Lab12_React.docx).
+## 8. Evidencia
+
+Capturas en `docs/capturas/` (`10` a `16` son de este laboratorio) y documento completo en
+[`docs/Entregable_Lab13_Catalogo.docx`](docs/Entregable_Lab13_Catalogo.docx).
