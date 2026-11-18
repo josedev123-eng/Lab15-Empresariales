@@ -4,6 +4,7 @@ import ExamForm from './pages/ExamForm.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import ProductForm from './pages/ProductForm.jsx'
 import { API_BASE_URL } from './services/api.js'
+import { PHOTO_CREDIT } from './constants/stockPhotos.js'
 
 export default function App() {
   return (
@@ -34,7 +35,8 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        API: <code>{API_BASE_URL}</code> · Django REST Framework · Axios
+        API: <code>{API_BASE_URL}</code> · Django REST Framework · Axios · Fotos:{' '}
+        <a href={PHOTO_CREDIT.url} target="_blank" rel="noreferrer">{PHOTO_CREDIT.label}</a>
       </footer>
     </div>
   )

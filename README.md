@@ -1,7 +1,8 @@
 # Laboratorio 13 — Estructura de una aplicación de comercio electrónico
 
 **Curso:** Desarrollo de Aplicaciones Empresariales (4-C24-A)
-**Alumno:** Michael Montgomery Rosell
+**Docente:** Michael Montgomery Rosell
+**Alumno:** Jose Rojas
 
 Catálogo de una tienda en línea: **Django + Django REST Framework** en el servidor y
 **React (Vite) + Axios** en el cliente. Parte del proyecto de la semana 12 (mismo
@@ -53,7 +54,6 @@ Laboratorio13-Empresariales/
 │   ├── components/ProductCard.jsx
 │   └── App.jsx                  rutas
 └── docs/
-    ├── Entregable_Lab13_Catalogo.docx   diagrama, tabla de la API y capturas
     └── capturas/
 ```
 
@@ -155,9 +155,13 @@ recargar la página del navegador.
 - Las imágenes de ejemplo las genera `seed_catalog` con Pillow; la carpeta `backend/media/`
   y la base `db.sqlite3` no se versionan.
 - `seed_catalog` es idempotente: se puede ejecutar varias veces.
+- El catálogo del cliente muestra fotos reales tomadas de internet (Freepik, licencia gratuita con
+  atribución en el pie de página): un banner en la portada y una foto por cada producto de ejemplo,
+  declaradas en `frontend/src/constants/stockPhotos.js`. El navegador las carga desde el CDN; si una
+  no carga, la tarjeta vuelve a la imagen guardada por la API. Un producto creado desde el formulario
+  muestra la imagen que se subió.
 - El código de semanas anteriores (`quiz`, `library`, `movies`, `news`) se conserva sin cambios.
 
 ## 8. Evidencia
 
-Capturas en `docs/capturas/` (`10` a `16` son de este laboratorio) y documento completo en
-[`docs/Entregable_Lab13_Catalogo.docx`](docs/Entregable_Lab13_Catalogo.docx).
+Capturas en `docs/capturas/` (`10` a `20` son de este laboratorio).

@@ -579,3 +579,52 @@ code {
   border-radius: 8px;
   border: 1px solid var(--border);
 }
+
+/* Catalog banner with a stock photo */
+.hero {
+  position: relative;
+  min-height: 200px;
+  margin-bottom: 24px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background-color: #1d2433;
+  background-size: cover;
+  background-position: center;
+  box-shadow: var(--shadow);
+}
+
+.hero-overlay {
+  height: 100%;
+  min-height: 200px;
+  padding: 32px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: #fff;
+  background: linear-gradient(90deg, rgba(20, 28, 60, 0.85) 0%, rgba(20, 28, 60, 0.35) 70%, transparent 100%);
+}
+
+.hero-overlay h2 {
+  margin: 6px 0 8px;
+  max-width: 460px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.hero-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.hero-text {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.footer a {
+  color: var(--brand);
+}

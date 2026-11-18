@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import CatalogHero from '../components/CatalogHero.jsx'
 import ProductCard from '../components/ProductCard.jsx'
 import { listCategories } from '../services/categoryService.js'
 import { deleteProduct, listProducts } from '../services/productService.js'
@@ -88,50 +89,53 @@ export default function CatalogPage() {
   if (error) return <ErrorState message={error} onRetry={load} />
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <div>
-          <h2>Catálogo de productos</h2>
-          <p className="card-sub">{products.length} producto(s) · GET /catalog/products/</p>
+    <>
+      <CatalogHero />
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2>Catálogo de productos</h2>
+            <p className="card-sub">{products.length} producto(s) · GET /catalog/products/</p>
+          </div>
+          <Link to="/productos/nuevo" className="btn btn-primary">Nuevo producto</Link>
         </div>
-        <Link to="/productos/nuevo" className="btn btn-primary">Nuevo producto</Link>
-      </div>
 
-      <div className="filters" role="group" aria-label="Filtrar por categoría">
-        <button
-          type="button"
-          className={selected === null ? 'chip chip-active' : 'chip'}
-          onClick={() => setSelected(null)}
-        >
-          Todas
-        </button>
-        {categories.map((category) => (
+        <div className="filters" role="group" aria-label="Filtrar por categoría">
           <button
             type="button"
-            key={category.id}
-            className={selected === category.id ? 'chip chip-active' : 'chip'}
-            onClick={() => setSelected(category.id)}
-            title={category.description}
+            className={selected === null ? 'chip chip-active' : 'chip'}
+            onClick={() => setSelected(null)}
           >
-            {category.name}
+            Todas
           </button>
-        ))}
-      </div>
-
-      {products.length === 0 ? (
-        <p className="empty">No hay productos en esta categoría.</p>
-      ) : (
-        <div className="product-grid">
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              deleting={deletingId === product.id}
-              onDelete={handleDelete}
-            />
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.id}
+              className={selected === category.id ? 'chip chip-active' : 'chip'}
+              onClick={() => setSelected(category.id)}
+              title={category.description}
+            >
+              {category.name}
+            </button>
           ))}
         </div>
-      )}
-    </section>
+
+        {products.length === 0 ? (
+          <p className="empty">No hay productos en esta categoría.</p>
+        ) : (
+          <div className="product-grid">
+            {products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                deleting={deletingId === product.id}
+                onDelete={handleDelete}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </>
   )
 }
