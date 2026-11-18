@@ -3,7 +3,7 @@ from django.db import models
 
 
 class Category(models.Model):
-    """Categoría del catálogo. Una categoría agrupa muchos productos."""
+    """Catalog category. A category groups many products."""
 
     name = models.CharField('nombre', max_length=100, unique=True)
     description = models.TextField('descripción', blank=True)
@@ -18,7 +18,7 @@ class Category(models.Model):
 
 
 class Product(models.Model):
-    """Producto del catálogo. Pertenece a una sola categoría."""
+    """Catalog product. It belongs to a single category."""
 
     category = models.ForeignKey(
         Category,

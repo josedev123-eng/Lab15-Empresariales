@@ -1,8 +1,8 @@
-"""Carga el catálogo de ejemplo: 3 categorías y 8 productos con imagen.
+"""Load the sample catalog: 3 categories and 8 products with an image.
 
-Uso:  python manage.py seed_catalog
-Es idempotente: si ya existen las categorías o productos, los actualiza.
-Las imágenes se generan con Pillow (tarjetas de color con el nombre).
+Usage:  python manage.py seed_catalog
+It is idempotent: existing categories and products are updated.
+Images are generated with Pillow (colored cards with the product name).
 """
 import unicodedata
 from io import BytesIO
@@ -19,7 +19,7 @@ CATEGORIES = {
     'Deportes': 'Equipamiento para entrenar y actividades al aire libre.',
 }
 
-# (nombre, descripción, precio, existencias, categoría, color de la tarjeta)
+# (name, description, price, stock, category, card color)
 PRODUCTS = [
     ('Laptop Lenovo IdeaPad 15', 'Core i5, 16 GB de RAM y SSD de 512 GB.', '2499.00', 8, 'Tecnología', (37, 99, 235)),
     ('Mouse inalámbrico Logitech', 'Sensor óptico de 1600 DPI y receptor USB.', '59.90', 40, 'Tecnología', (79, 70, 229)),
@@ -33,18 +33,18 @@ PRODUCTS = [
 
 
 def make_image(title, color):
-    """Genera una tarjeta de 600x400 con el nombre del producto."""
+    """Build a 600x400 card with the product name."""
     width, height = 600, 400
     image = Image.new('RGB', (width, height), color)
     draw = ImageDraw.Draw(image)
-    # Franja clara inferior y círculo decorativo para que no sea un plano liso.
+    # Light bottom band and a decorative circle so it is not a flat color.
     draw.rectangle([0, height - 110, width, height], fill=tuple(min(255, c + 45) for c in color))
     draw.ellipse([width - 220, -80, width + 60, 200], fill=tuple(max(0, c - 35) for c in color))
     try:
         font = ImageFont.load_default(size=34)
-    except TypeError:  # Pillow antiguo sin parámetro size
+    except TypeError:  # older Pillow without the size parameter
         font = ImageFont.load_default()
-    # La fuente por defecto de Pillow no dibuja tildes: se pasan a ASCII solo en la imagen.
+    # Pillow default font cannot draw accents: fold to ASCII only for the image.
     label = unicodedata.normalize('NFKD', title).encode('ascii', 'ignore').decode()
     draw.text((32, height - 82), label, fill='white', font=font)
     buffer = BytesIO()
@@ -53,7 +53,7 @@ def make_image(title, color):
 
 
 class Command(BaseCommand):
-    help = 'Carga 3 categorías y 8 productos de ejemplo con imagen.'
+    help = 'Load 3 sample categories and 8 sample products with an image.'
 
     def handle(self, *args, **options):
         categories = {}

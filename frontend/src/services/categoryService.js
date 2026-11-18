@@ -2,7 +2,7 @@ import api, { unwrapList } from './api.js'
 
 const URL = '/catalog/categories/'
 
-/** Lista todas las categorías (se usa para el filtro y para la lista desplegable). */
+/** List all categories (used by the filter and by the dropdown). */
 export async function listCategories() {
   const { data } = await api.get(URL, { params: { page_size: 100 } })
   return unwrapList(data)

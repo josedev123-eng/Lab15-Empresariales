@@ -32,14 +32,14 @@ class CatalogApiTests(APITestCase):
         self.lamp = Product.objects.create(name='Lámpara', price='80.00', stock=9, category=self.home)
 
     def test_product_list_nests_category_in_single_request(self):
-        with self.assertNumQueries(2):  # conteo de la paginación + productos con JOIN
+        with self.assertNumQueries(2):  # pagination count + products with JOIN
             response = self.client.get('/catalog/products/')
         self.assertEqual(response.status_code, 200)
         first = next(p for p in response.data['results'] if p['name'] == 'Laptop')
         self.assertEqual(first['category']['id'], self.tech.id)
         self.assertEqual(first['category']['name'], 'Tecnología')
         self.assertEqual(first['category']['description'], 'Equipos y accesorios')
-        self.assertNotIn('category_id', first)  # es solo de escritura
+        self.assertNotIn('category_id', first)  # write-only field
 
     def test_filter_by_category(self):
         response = self.client.get(f'/catalog/products/?category={self.home.id}')

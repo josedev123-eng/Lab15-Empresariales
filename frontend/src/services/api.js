@@ -1,8 +1,8 @@
 import axios from 'axios'
 
-// Única definición de la dirección base de la API.
+// Single definition of the API base address.
 // Ningún componente escribe la URL a mano ni importa Axios: solo los servicios
-// de esta carpeta usan este cliente.
+// of this folder use this client.
 export const API_BASE_URL = 'http://127.0.0.1:8000'
 
 const api = axios.create({
@@ -12,14 +12,14 @@ const api = axios.create({
 
 export default api
 
-/** La paginación de DRF devuelve `results`; sin paginar llega la lista directa. */
+/** DRF pagination returns `results`; without pagination the list comes directly. */
 export function unwrapList(data) {
   return data.results ?? data
 }
 
 /**
- * Traduce el error de Axios a un texto legible.
- * Si la API respondió con errores de validación de DRF, los devuelve juntos.
+ * Turn an Axios error into readable text (shown to the user in Spanish).
+ * If the API answered with DRF validation errors, they are joined together.
  */
 export function getErrorMessage(error) {
   if (error.response) {

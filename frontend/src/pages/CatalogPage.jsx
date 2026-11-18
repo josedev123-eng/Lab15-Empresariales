@@ -43,7 +43,7 @@ function ErrorState({ message, onRetry }) {
 export default function CatalogPage() {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
-  const [selected, setSelected] = useState(null) // id de categoría o null = todas
+  const [selected, setSelected] = useState(null) // category id, or null = all
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deletingId, setDeletingId] = useState(null)
@@ -52,7 +52,7 @@ export default function CatalogPage() {
     setLoading(true)
     setError('')
     try {
-      // Las categorías del filtro vienen del API, no están escritas en el código.
+      // The filter categories come from the API, they are not hard-coded.
       const [cats, prods] = await Promise.all([
         listCategories(),
         listProducts({ categoryId: selected }),
@@ -75,7 +75,7 @@ export default function CatalogPage() {
     setDeletingId(product.id)
     try {
       await deleteProduct(product.id)
-      // Se quita de la lista al instante, sin recargar la página.
+      // Remove it from the list right away, without reloading the page.
       setProducts((prev) => prev.filter((p) => p.id !== product.id))
     } catch (err) {
       setError(getErrorMessage(err))

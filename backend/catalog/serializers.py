@@ -4,7 +4,7 @@ from .models import Category, Product
 
 
 class CategorySerializer(serializers.ModelSerializer):
-    """Categoría completa: es la que se anida dentro de cada producto."""
+    """Full category: the one nested inside every product."""
 
     class Meta:
         model = Category
@@ -12,13 +12,13 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class ProductSerializer(serializers.ModelSerializer):
-    """Producto con su categoría anidada.
+    """Product with its nested category.
 
-    Lectura: ``category`` devuelve el objeto completo (id, nombre y
-    descripción), de modo que el listado se pinta con UNA sola petición.
+    Read: ``category`` returns the full object (id, name and description),
+    so the list screen is drawn with a SINGLE request.
 
-    Escritura: el cliente envía solo ``category_id``; el serializador lo valida
-    contra la tabla de categorías y lo asigna a ``category``.
+    Write: the client sends only ``category_id``; the serializer validates it
+    against the category table and assigns it to ``category``.
     """
 
     category = CategorySerializer(read_only=True)

@@ -6,7 +6,7 @@ import { getErrorMessage } from '../services/api.js'
 
 const EMPTY = { name: '', description: '', price: '', stock: '0', category_id: '' }
 
-/** Sirve para dar de alta (/productos/nuevo) y para editar (/productos/:id/editar). */
+/** Used to create (/productos/nuevo) and to edit (/productos/:id/editar). */
 export default function ProductForm() {
   const { id } = useParams()
   const editing = Boolean(id)
@@ -20,7 +20,7 @@ export default function ProductForm() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  // Categorías (y el producto, si se edita) se cargan con los servicios.
+  // Categories (and the product, when editing) are loaded through the services.
   useEffect(() => {
     let active = true
     async function load() {
@@ -66,7 +66,7 @@ export default function ProductForm() {
     try {
       if (editing) await updateProduct(id, body)
       else await createProduct(body)
-      navigate('/') // vuelve al catálogo, que se vuelve a cargar con el cambio
+      navigate('/') // back to the catalog, which reloads with the change
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {

@@ -6,7 +6,7 @@ from .serializers import CategorySerializer, ProductSerializer
 
 
 class CatalogPagination(PageNumberPagination):
-    """12 por página por defecto; el cliente puede pedir ?page_size=N (máx. 100)."""
+    """12 per page by default; the client may ask ?page_size=N (max. 100)."""
 
     page_size = 12
     page_size_query_param = 'page_size'
@@ -14,7 +14,7 @@ class CatalogPagination(PageNumberPagination):
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
-    """CRUD de categorías: /catalog/categories/"""
+    """Category CRUD: /catalog/categories/"""
 
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
@@ -22,16 +22,16 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
 
 class ProductViewSet(viewsets.ModelViewSet):
-    """CRUD de productos: /catalog/products/
+    """Product CRUD: /catalog/products/
 
-    Filtros opcionales: ``?category=<id>`` y ``?search=<texto>``.
+    Optional filters: ``?category=<id>`` and ``?search=<text>``.
     """
 
     serializer_class = ProductSerializer
     pagination_class = CatalogPagination
 
     def get_queryset(self):
-        # select_related evita una consulta extra por cada categoría anidada.
+        # select_related avoids one extra query per nested category.
         queryset = Product.objects.select_related('category')
         category = self.request.query_params.get('category')
         search = self.request.query_params.get('search')

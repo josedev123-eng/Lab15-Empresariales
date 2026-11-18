@@ -3,8 +3,8 @@ import api, { unwrapList } from './api.js'
 const URL = '/catalog/products/'
 
 /**
- * Lista los productos. Cada uno trae su categoría anidada, así que basta una
- * petición. `categoryId` filtra en el servidor (?category=<id>).
+ * List products. Each one carries its nested category, so one request is
+ * enough. `categoryId` filters on the server (?category=<id>).
  */
 export async function listProducts({ categoryId } = {}) {
   const params = { page_size: 100 }
@@ -19,15 +19,15 @@ export async function getProduct(id) {
 }
 
 /**
- * `product` es un FormData (porque lleva la imagen) con: name, description,
- * price, stock, category_id e image (opcional).
+ * `product` is a FormData (because it carries the image) with: name,
+ * description, price, stock, category_id and image (optional).
  */
 export async function createProduct(product) {
   const { data } = await api.post(URL, product)
   return data
 }
 
-/** Modifica un producto; si el FormData no trae `image`, se conserva la actual. */
+/** Update a product; if the FormData has no `image`, the current one is kept. */
 export async function updateProduct(id, product) {
   const { data } = await api.patch(`${URL}${id}/`, product)
   return data
