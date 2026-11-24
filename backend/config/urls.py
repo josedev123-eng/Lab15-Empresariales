@@ -28,4 +28,5 @@ urlpatterns = [
     path('news/', include('news.urls')),
     path('catalog/', include('catalog.urls')),
     path('auth/', include('accounts.urls')),
+    path('orders/', include('orders.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
