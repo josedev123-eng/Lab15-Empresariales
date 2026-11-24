@@ -26,7 +26,7 @@ export default function ProductCard({ product, deleting, onDelete }) {
         </span>
       </div>
       <div className="product-body">
-        <h3>{product.name}</h3>
+        <h3><Link to={`/productos/${product.id}`} className="product-link">{product.name}</Link></h3>
         <p className="product-desc">{product.description || 'Sin descripción.'}</p>
         <div className="product-meta">
           <strong className="price">{money.format(Number(product.price))}</strong>

@@ -1,27 +1,35 @@
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import ExamList from './pages/ExamList.jsx'
 import ExamForm from './pages/ExamForm.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import ProductForm from './pages/ProductForm.jsx'
+import ProductDetailPage from './pages/ProductDetailPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import MyOrdersPage from './pages/MyOrdersPage.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 import UserMenu from './components/UserMenu.jsx'
+import { useAuth } from './hooks/useAuth.js'
 import { API_BASE_URL } from './services/api.js'
 import { PHOTO_CREDIT } from './constants/stockPhotos.js'
 
 export default function App() {
+  const { isAuthenticated } = useAuth()
+
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <Link to="/" className="brand">
           <span className="brand-mark">T</span>
           <div>
             <h1>Tienda</h1>
             <p className="brand-sub">Catálogo en React consumiendo la API de Django</p>
           </div>
-        </div>
+        </Link>
         <nav className="nav">
-          <Link to="/">Catálogo</Link>
-          <Link to="/examenes">Exámenes</Link>
+          <NavLink to="/" end>Catálogo</NavLink>
+          {isAuthenticated && <NavLink to="/mis-pedidos">Mis pedidos</NavLink>}
+          <NavLink to="/examenes">Exámenes</NavLink>
           <Link to="/productos/nuevo" className="nav-cta">Nuevo producto</Link>
           <UserMenu />
         </nav>
@@ -29,12 +37,21 @@ export default function App() {
 
       <main className="content">
         <Routes>
+          {/* Public screens */}
           <Route path="/" element={<CatalogPage />} />
+          <Route path="/productos/:id" element={<ProductDetailPage />} />
+          <Route path="/ingresar" element={<LoginPage />} />
           <Route path="/productos/nuevo" element={<ProductForm />} />
           <Route path="/productos/:id/editar" element={<ProductForm />} />
           <Route path="/examenes" element={<ExamList />} />
           <Route path="/examenes/nuevo" element={<ExamForm />} />
-          <Route path="/ingresar" element={<LoginPage />} />
+
+          {/* Screens that need an identity (the API checks it too) */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/mis-pedidos" element={<MyOrdersPage />} />
+          </Route>
+
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
 
