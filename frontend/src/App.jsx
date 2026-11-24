@@ -3,6 +3,8 @@ import ExamList from './pages/ExamList.jsx'
 import ExamForm from './pages/ExamForm.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import ProductForm from './pages/ProductForm.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+import UserMenu from './components/UserMenu.jsx'
 import { API_BASE_URL } from './services/api.js'
 import { PHOTO_CREDIT } from './constants/stockPhotos.js'
 
@@ -21,6 +23,7 @@ export default function App() {
           <Link to="/">Catálogo</Link>
           <Link to="/examenes">Exámenes</Link>
           <Link to="/productos/nuevo" className="nav-cta">Nuevo producto</Link>
+          <UserMenu />
         </nav>
       </header>
 
@@ -31,6 +34,7 @@ export default function App() {
           <Route path="/productos/:id/editar" element={<ProductForm />} />
           <Route path="/examenes" element={<ExamList />} />
           <Route path="/examenes/nuevo" element={<ExamForm />} />
+          <Route path="/ingresar" element={<LoginPage />} />
         </Routes>
       </main>
 

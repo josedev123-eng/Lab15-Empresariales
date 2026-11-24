@@ -628,3 +628,55 @@ code {
 .footer a {
   color: var(--brand);
 }
+
+/* ---------- identity (week 14) ---------- */
+
+.nav a.nav-login {
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.user-menu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  margin-left: 4px;
+  border-left: 1px solid var(--border);
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e6ebff;
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.login-card {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #eef1fa;
+  color: var(--text);
+  font-size: 14px;
+}

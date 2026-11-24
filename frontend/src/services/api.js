@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { clearSession, getToken } from './authStorage.js'
 
 // Single definition of the API base address.
 // Ningún componente escribe la URL a mano ni importa Axios: solo los servicios
@@ -9,6 +10,25 @@ const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 8000,
 })
+
+// Every request that needs an identity carries "Authorization: Token <key>".
+api.interceptors.request.use((config) => {
+  const token = getToken()
+  if (token) config.headers.Authorization = `Token ${token}`
+  return config
+})
+
+// A 401 means the token is no longer valid: forget the session and tell the app.
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && getToken()) {
+      clearSession()
+      window.dispatchEvent(new Event('auth:expired'))
+    }
+    return Promise.reject(error)
+  },
+)
 
 export default api
 
