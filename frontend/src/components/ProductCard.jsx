@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getProductPhoto } from '../constants/stockPhotos.js'
+import AddToCartButton from './AddToCartButton.jsx'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
 
@@ -34,6 +35,7 @@ export default function ProductCard({ product, deleting, onDelete }) {
             {product.stock > 0 ? `${product.stock} en stock` : 'Agotado'}
           </span>
         </div>
+        <AddToCartButton product={product} className="btn btn-primary btn-block" />
         <div className="product-actions">
           <Link to={`/productos/${product.id}/editar`} className="btn btn-ghost">Editar</Link>
           <button

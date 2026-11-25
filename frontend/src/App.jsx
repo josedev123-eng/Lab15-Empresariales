@@ -9,6 +9,7 @@ import MyOrdersPage from './pages/MyOrdersPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import UserMenu from './components/UserMenu.jsx'
+import CartButton from './components/CartButton.jsx'
 import { useAuth } from './hooks/useAuth.js'
 import { API_BASE_URL } from './services/api.js'
 import { PHOTO_CREDIT } from './constants/stockPhotos.js'
@@ -31,6 +32,7 @@ export default function App() {
           {isAuthenticated && <NavLink to="/mis-pedidos">Mis pedidos</NavLink>}
           <NavLink to="/examenes">Exámenes</NavLink>
           <Link to="/productos/nuevo" className="nav-cta">Nuevo producto</Link>
+          <CartButton />
           <UserMenu />
         </nav>
       </header>

@@ -4,11 +4,14 @@ import { getProduct } from '../services/productService.js'
 import { getErrorMessage } from '../services/api.js'
 import { getProductPhoto } from '../constants/stockPhotos.js'
 import { money } from '../constants/money.js'
+import AddToCartButton from '../components/AddToCartButton.jsx'
+import { useCart } from '../hooks/useCart.js'
 
 export default function ProductDetailPage() {
   const { id } = useParams()
   const [product, setProduct] = useState(null)
   const [error, setError] = useState('')
+  const { quantityOf } = useCart()
 
   useEffect(() => {
     let active = true
@@ -58,6 +61,12 @@ export default function ProductDetailPage() {
         <p className={product.stock > 0 ? 'stock' : 'stock stock-out'}>
           {product.stock > 0 ? `${product.stock} unidades disponibles` : 'Agotado'}
         </p>
+        <div className="detail-actions">
+          <AddToCartButton product={product} />
+          {quantityOf(product.id) > 0 && (
+            <Link to="/carrito" className="btn btn-ghost">Ver carrito ({quantityOf(product.id)})</Link>
+          )}
+        </div>
       </div>
     </section>
   )
