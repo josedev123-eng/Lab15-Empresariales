@@ -6,6 +6,7 @@ import ProductForm from './pages/ProductForm.jsx'
 import ProductDetailPage from './pages/ProductDetailPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyOrdersPage from './pages/MyOrdersPage.jsx'
+import CartPage from './pages/CartPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import UserMenu from './components/UserMenu.jsx'
@@ -42,6 +43,7 @@ export default function App() {
           {/* Public screens */}
           <Route path="/" element={<CatalogPage />} />
           <Route path="/productos/:id" element={<ProductDetailPage />} />
+          <Route path="/carrito" element={<CartPage />} />
           <Route path="/ingresar" element={<LoginPage />} />
           <Route path="/productos/nuevo" element={<ProductForm />} />
           <Route path="/productos/:id/editar" element={<ProductForm />} />
