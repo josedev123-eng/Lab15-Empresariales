@@ -1,27 +1,13 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getProductPhoto } from '../constants/stockPhotos.js'
+import ProductImage from './ProductImage.jsx'
 import AddToCartButton from './AddToCartButton.jsx'
-
-const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
+import { money } from '../constants/money.js'
 
 export default function ProductCard({ product, deleting, onDelete }) {
-  // If the internet photo fails to load, fall back to the image stored by the API.
-  const [photo, setPhoto] = useState(getProductPhoto(product))
-
   return (
     <article className="product-card">
       <div className="product-media">
-        {photo ? (
-          <img
-            src={photo}
-            alt={product.name}
-            loading="lazy"
-            onError={() => photo !== product.image && setPhoto(product.image)}
-          />
-        ) : (
-          <div className="product-noimg">Sin imagen</div>
-        )}
+        <ProductImage product={product} />
         <span className="badge" title={product.category.description}>
           {product.category.name}
         </span>

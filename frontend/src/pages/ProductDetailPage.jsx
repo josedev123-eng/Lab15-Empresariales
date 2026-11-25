@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProduct } from '../services/productService.js'
 import { getErrorMessage } from '../services/api.js'
-import { getProductPhoto } from '../constants/stockPhotos.js'
+import ProductImage from '../components/ProductImage.jsx'
 import { money } from '../constants/money.js'
 import AddToCartButton from '../components/AddToCartButton.jsx'
 import { useCart } from '../hooks/useCart.js'
@@ -45,12 +45,10 @@ export default function ProductDetailPage() {
     )
   }
 
-  const photo = getProductPhoto(product)
-
   return (
     <section className="card detail">
       <div className="detail-media">
-        {photo ? <img src={photo} alt={product.name} /> : <div className="product-noimg">Sin imagen</div>}
+        <ProductImage product={product} />
       </div>
       <div className="detail-body">
         <Link to="/" className="back-link">← Catálogo</Link>

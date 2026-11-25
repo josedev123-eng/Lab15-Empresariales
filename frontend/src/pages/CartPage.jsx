@@ -4,7 +4,7 @@ import { useCart } from '../hooks/useCart.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { createOrder } from '../services/orderService.js'
 import { getErrorMessage } from '../services/api.js'
-import { getProductPhoto } from '../constants/stockPhotos.js'
+import ProductImage from '../components/ProductImage.jsx'
 import { money } from '../constants/money.js'
 
 /** Error text for a rejected order (e.g. the last unit was already sold). */
@@ -63,11 +63,10 @@ export default function CartPage() {
 
       <div className="cart-lines">
         {lines.map((line) => {
-          const photo = getProductPhoto({ name: line.name, image: line.image })
           return (
             <article key={line.productId} className="cart-line">
               <div className="cart-thumb">
-                {photo ? <img src={photo} alt={line.name} /> : <span>Sin imagen</span>}
+                <ProductImage product={{ name: line.name, image: line.image }} />
               </div>
               <div className="cart-info">
                 <Link to={`/productos/${line.productId}`} className="product-link"><strong>{line.name}</strong></Link>
