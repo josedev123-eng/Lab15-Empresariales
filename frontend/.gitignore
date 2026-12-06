@@ -2,3 +2,8 @@ node_modules
 dist
 .vite
 *.local
+
+# Environment variables: only .env.example is versioned
+.env
+.env.*
+!.env.example

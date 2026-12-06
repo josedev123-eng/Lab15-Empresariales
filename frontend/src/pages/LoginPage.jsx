@@ -40,10 +40,13 @@ export default function LoginPage() {
       <div className="card-head">
         <div>
           <h2>Ingresar</h2>
-          <p className="card-sub">POST /auth/login/ · TokenAuthentication</p>
+          <p className="card-sub">POST /auth/token/ · JWT (access + refresh)</p>
         </div>
       </div>
 
+      {location.state?.expired && (
+        <p className="notice">Tu sesión venció. Vuelve a ingresar para continuar.</p>
+      )}
       {location.state?.from && (
         <p className="notice">Ingresa para continuar con {location.state.from}.</p>
       )}
