@@ -14,3 +14,8 @@ __pycache__/
 # quiz/migrations/
 # Imágenes subidas (se regeneran con seed_catalog)
 media/
+
+# Environment variables (secrets): only .env.example is versioned
+.env
+.env.*
+!.env.example
