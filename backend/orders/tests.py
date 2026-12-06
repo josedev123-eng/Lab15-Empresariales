@@ -99,3 +99,51 @@ class OrderApiTests(APITestCase):
         self.assertEqual(response.data['results'][0]['items'][0]['quantity'], 2)
         ana_order = Order.objects.get(user=self.ana)
         self.assertEqual(self.client.get(f'/orders/{ana_order.id}/').status_code, 404)
+
+
+class OrderSecurityTests(APITestCase):
+    """Week 15 checks: manipulated total and access to someone else's order."""
+
+    def setUp(self):
+        tech = Category.objects.create(name='Tecnología')
+        self.mouse = Product.objects.create(name='Mouse', price='60.00', stock=10, category=tech)
+        self.ana = User.objects.create_user(username='ana', password='x-test-1')
+        self.luis = User.objects.create_user(username='luis', password='x-test-2')
+
+    def login(self, user):
+        access = RefreshToken.for_user(user).access_token
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+
+    def test_manipulated_total_and_price_are_ignored(self):
+        self.login(self.ana)
+        response = self.client.post('/orders/', {
+            'total': '0.01',
+            'items': [{'product_id': self.mouse.id, 'quantity': 2, 'unit_price': '0.01'}],
+        }, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data['total'], '120.00')
+        order = Order.objects.get(pk=response.data['id'])
+        self.assertEqual(order.total, Decimal('120.00'))
+        self.assertEqual(order.items.get().unit_price, Decimal('60.00'))
+
+    def test_other_users_order_answers_404(self):
+        self.login(self.ana)
+        ana_order_id = self.client.post(
+            '/orders/', {'items': [{'product_id': self.mouse.id, 'quantity': 1}]}, format='json',
+        ).data['id']
+        self.assertEqual(self.client.get(f'/orders/{ana_order_id}/').status_code, 200)
+        self.login(self.luis)
+        self.assertEqual(self.client.get(f'/orders/{ana_order_id}/').status_code, 404)
+
+    def test_orders_cannot_be_edited_or_deleted_from_the_api(self):
+        self.login(self.ana)
+        order_id = self.client.post(
+            '/orders/', {'items': [{'product_id': self.mouse.id, 'quantity': 1}]}, format='json',
+        ).data['id']
+        url = f'/orders/{order_id}/'
+        self.assertEqual(self.client.patch(url, {'total': '0.01'}, format='json').status_code, 405)
+        self.assertEqual(self.client.delete(url).status_code, 405)
+
+    def test_expired_or_invalid_token_answers_401(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer not-a-real-token')
+        self.assertEqual(self.client.get('/orders/').status_code, 401)
