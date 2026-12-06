@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 // Single definition of the API base address. It comes from the environment
-// (frontend/.env -> VITE_API_URL) because it changes between machines.
+// (frontend/.env.local -> VITE_API_URL) because it changes between machines.
 // Vite bundles VITE_* variables into the JavaScript the browser downloads:
 // only the API address goes there, never a secret.
 export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '')
