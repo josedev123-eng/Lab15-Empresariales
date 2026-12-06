@@ -122,7 +122,7 @@ Lista de comprobación de la sesión de aula pasada sobre la propia tienda.
 | 4 | API de exámenes (labs anteriores) | El CRUD de exámenes también estaba abierto | Mismo permiso `IsStaffOrReadOnly` | 🔧 |
 | 5 | Pedidos sin token | `GET/POST /orders/` ya respondían `401` | — (pruebas con Bearer) | ✅ |
 | 6 | Acceso a pedido ajeno (IDOR) | Ya filtraba por dueño: el pedido ajeno respondía `404` | — (prueba explícita `test_other_users_order_answers_404`) | ✅ |
-| 7 | Total manipulado | El servidor ya ignoraba `total` y `unit_price` del cliente | — (prueba explícita; se envió `total: 0.01` y guardó `120.00`) | ✅ |
+| 7 | Total manipulado | El servidor ya ignoraba `total` y `unit_price` del cliente | — (prueba explícita; se envió `total: 0.01` por 2 unidades de S/ 119.00 y guardó `238.00`) | ✅ |
 | 8 | Modificar pedidos | La API no expone `PATCH/DELETE` de pedidos | — (`405`, con prueba) | ✅ |
 | 9 | Dónde guarda el token el cliente | El token iba en `localStorage` junto con la identidad, legible por cualquier script y sin caducidad | Access en memoria dentro de `api.js`; refresh en `sessionStorage`; los componentes no ven tokens | 🔧 |
 | 10 | Caducidad en el cliente | Un `401` cerraba la sesión sin intentar renovar | Interceptor: refresco único y, si falla, cierre de sesión y vuelta a `/ingresar` | 🔧 |
