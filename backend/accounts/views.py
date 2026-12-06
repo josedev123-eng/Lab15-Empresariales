@@ -1,6 +1,7 @@
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -13,6 +14,9 @@ class ShopTokenObtainPairView(TokenObtainPairView):
     """POST /auth/token/ -> {access, refresh, user} or 401 with the error."""
 
     serializer_class = ShopTokenObtainPairSerializer
+    # At most 5 attempts per minute from the same address.
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'
 
 
 class MeView(APIView):

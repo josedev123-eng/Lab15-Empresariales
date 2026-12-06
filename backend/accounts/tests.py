@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -9,6 +10,7 @@ User = get_user_model()
 
 class JwtApiTests(APITestCase):
     def setUp(self):
+        cache.clear()  # the login throttle counts attempts in the cache
         # Test-only password generated per run; real users are created from the admin.
         self.password = 'x-test-pass-1'
         self.user = User.objects.create_user(
@@ -69,3 +71,9 @@ class JwtApiTests(APITestCase):
         self.assertEqual(self.client.post('/auth/logout/', {'refresh': tokens['refresh']}, format='json').status_code, 204)
         again = self.client.post('/auth/token/refresh/', {'refresh': tokens['refresh']}, format='json')
         self.assertEqual(again.status_code, 401)
+
+    def test_too_many_login_attempts_answer_429(self):
+        for _ in range(5):
+            self.client.post('/auth/token/', {'username': 'cliente', 'password': 'wrong'}, format='json')
+        blocked = self.client.post('/auth/token/', {'username': 'cliente', 'password': self.password}, format='json')
+        self.assertEqual(blocked.status_code, 429)

@@ -164,6 +164,10 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
+    # Limits password guessing against /auth/token/ (ScopedRateThrottle in that view).
+    'DEFAULT_THROTTLE_RATES': {
+        'login': os.environ.get('LOGIN_THROTTLE_RATE', '5/min'),
+    },
 }
 
 SIMPLE_JWT = {
