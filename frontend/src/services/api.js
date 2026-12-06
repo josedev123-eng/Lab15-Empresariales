@@ -108,6 +108,13 @@ api.interceptors.response.use(
     if (!canRetry || !readStoredSession()) return Promise.reject(error)
 
     original._retried = true
+    // The request left with an old token while another one was already refreshed:
+    // repeat it with the current token instead of refreshing again.
+    const sentWith = original.headers.Authorization
+    if (accessToken && sentWith && sentWith !== `Bearer ${accessToken}`) {
+      original.headers.Authorization = `Bearer ${accessToken}`
+      return api(original)
+    }
     try {
       const access = await refreshAccessToken()
       original.headers.Authorization = `Bearer ${access}`

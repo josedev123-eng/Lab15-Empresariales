@@ -5,7 +5,7 @@ import { getLoginError } from '../services/authService.js'
 import { getErrorMessage } from '../services/api.js'
 
 export default function LoginPage() {
-  const { login, isAuthenticated } = useAuth()
+  const { login, isAuthenticated, expired } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from ?? '/'
@@ -44,10 +44,10 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {location.state?.expired && (
+      {expired && (
         <p className="notice">Tu sesión venció. Vuelve a ingresar para continuar.</p>
       )}
-      {location.state?.from && (
+      {!expired && location.state?.from && (
         <p className="notice">Ingresa para continuar con {location.state.from}.</p>
       )}
 

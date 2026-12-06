@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
     const onExpired = () => {
       setUser(null)
       setExpired(true)
-      navigate('/ingresar', { replace: true, state: { expired: true } })
+      navigate('/ingresar', { replace: true, state: { from: window.location.pathname } })
     }
     window.addEventListener('auth:expired', onExpired)
     return () => window.removeEventListener('auth:expired', onExpired)
