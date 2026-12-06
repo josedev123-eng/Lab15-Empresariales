@@ -1,81 +1,83 @@
-# Laboratorio 14 — Componentes principales de la tienda en línea
+# Laboratorio 15 — Seguridad en una aplicación de comercio electrónico
 
 **Curso:** Desarrollo de Aplicaciones Empresariales (4-C24-A)
 **Docente:** Michael Montgomery Rosell
 **Alumno:** Jose Rojas
 
-Continuación del laboratorio 13 (mismo proyecto, misma configuración de CORS). Sobre el
-catálogo se añaden los **pedidos** (`Order` y `OrderItem`), el **ingreso** con token
-(`rest_framework.authtoken`), las **pantallas de la tienda** en React (catálogo, detalle,
-carrito, ingreso y mis pedidos) y el **carrito** como estado compartido que sobrevive a
-las recargas.
+Continuación del laboratorio 14 (misma tienda: catálogo, carrito y pedidos). Esta semana se
+cambia el token de DRF por **JWT** (`djangorestframework-simplejwt`), se asigna **un permiso a
+cada recurso**, el cliente de React guarda el token **en un solo módulo** y lo renueva cuando
+vence, y se **audita** la tienda: hallazgos, correcciones y pendientes al final de este archivo.
 
 ---
 
-## 1. Piezas implementadas: servidor y cliente
+## 1. Autenticación con JWT
 
-| Pieza | Servidor (`backend/`) | Cliente (`frontend/src/`) |
+| Pieza | Dónde | Qué hace |
 |---|---|---|
-| Base de datos | `orders`: `Order` (usuario, fecha, estado, total) y `OrderItem` (producto, cantidad, precio del momento); token de `authtoken` | — |
-| Administrador | `OrderAdmin` con `OrderItemInline`: las líneas se editan como bloque dentro del pedido | — |
-| Identidad | `UserSerializer`, `LoginSerializer`, `LoginView` (`POST /auth/login/`), `MeView`, `LogoutView` | `authService.js`, `AuthContext` + `useAuth`, `LoginPage`, `UserMenu` (nombre y **Salir**) |
-| Token en cada petición | `TokenAuthentication` en `REST_FRAMEWORK` | `api.js`: interceptor que añade `Authorization: Token <clave>`; un `401` cierra la sesión |
-| Rutas | `/auth/…`, `/orders/` | `/`, `/productos/:id`, `/carrito`, `/ingresar`, `/mis-pedidos` (react-router) |
-| Protección | `IsAuthenticated` en `OrderViewSet` y queryset filtrado por `request.user` | `ProtectedRoute` redirige a `/ingresar` y vuelve a la pantalla pedida |
-| Carrito | — (solo recibe las líneas al confirmar) | `CartContext` + `useCart` (`useReducer`), `cartStorage.js` (localStorage), `CartButton` con contador, `CartPage` |
-| Pedido | `OrderCreateSerializer`: precios, total y stock en una transacción con `select_for_update` | `orderService.js` (`createOrder`, `listMyOrders`), `MyOrdersPage` |
-| Vistas / plantillas | `APIView` y `GenericViewSet`; plantillas del administrador y de la API navegable | Componentes JSX: `ProductCard`, `ProductImage`, `AddToCartButton`, páginas |
+| Clase de autenticación | `config/settings.py` → `REST_FRAMEWORK` | `JWTAuthentication`: lee `Authorization: Bearer <access>` |
+| Permiso por defecto | `config/settings.py` → `REST_FRAMEWORK` | `IsAuthenticated`: una vista que olvide declarar su permiso queda **cerrada**, no abierta |
+| Tiempo de vida | `config/settings.py` → `SIMPLE_JWT` | access **15 min** (`JWT_ACCESS_MINUTES`), refresh **1 día**, rotación y lista negra del refresh usado |
+| Obtener token | `POST /auth/token/` | `{access, refresh, user}`; 5 intentos por minuto como máximo |
+| Refrescar token | `POST /auth/token/refresh/` | `{access, refresh}` nuevos; el refresh anterior deja de servir |
+| Cerrar sesión | `POST /auth/logout/` | manda el refresh a la lista negra |
 
-## 2. Tabla de la API (nuevo en esta semana)
+### Tabla de la API
 
-| Método | Dirección | Identidad | Respuesta |
+| Método | Dirección | Permiso | Respuesta |
 |---|---|---|---|
-| `POST` | `/auth/login/` | no | `200 {token, user}` · `400 {"non_field_errors": ["Usuario o contraseña incorrectos."]}` |
-| `GET` | `/auth/me/` | token | `200` con la identidad · `401` sin token |
-| `POST` | `/auth/logout/` | token | `204`: el token se borra en el servidor |
-| `GET` | `/orders/` | token | `200` solo los pedidos del usuario identificado · `401` sin token |
-| `GET` | `/orders/{id}/` | token | `200` · `404` si el pedido es de otro usuario |
-| `POST` | `/orders/` | token | `201` pedido con total y estado `pending` · `400` si no hay stock |
+| `POST` | `/auth/token/` | público | `200 {access, refresh, user}` · `401 "Usuario o contraseña incorrectos."` · `429` tras 5 intentos |
+| `POST` | `/auth/token/refresh/` | público (exige refresh válido) | `200 {access, refresh}` · `401` si el refresh venció o ya se usó |
+| `GET` | `/auth/me/` | token | `200` identidad · `401` |
+| `POST` | `/auth/logout/` | token | `204` |
+| `GET` | `/catalog/products/`, `/catalog/categories/` | público | `200` |
+| `POST/PUT/PATCH/DELETE` | `/catalog/products/…`, `/catalog/categories/…` | solo `is_staff` | `201/200/204` personal · `403` cliente con token · `401` sin token |
+| `GET/POST` | `/orders/` | token | `200/201` solo pedidos propios · `401` sin token |
+| `GET` | `/orders/{id}/` | token + dueño | `200` · `404` si el pedido es de otro usuario |
+| `PATCH/DELETE` | `/orders/{id}/` | — | `405`: un pedido no se modifica desde la API |
 
-Cuerpo de `POST /orders/` (solo producto y cantidad: cualquier precio que mande el cliente se ignora):
+## 2. Permisos recurso por recurso
 
-```json
-{ "items": [ { "product_id": 1, "quantity": 1 }, { "product_id": 2, "quantity": 2 } ] }
-```
+- **Catálogo** (`catalog/views.py`) y **exámenes** (`quiz/views.py`): `IsStaffOrReadOnly`
+  (`accounts/permissions.py`). Leer es libre; escribir exige `is_staff`. Un cliente con token
+  válido **está identificado pero no es personal**, así que recibe `403`.
+- **Pedidos** (`orders/views.py`): `IsAuthenticated` y `get_queryset` filtrado por
+  `request.user`. Por eso el pedido ajeno no da `403` sino `404`: para ese usuario no existe.
+- **Total del pedido**: `OrderCreateSerializer` solo acepta `product_id` y `quantity`. El total y
+  el precio unitario se calculan con los precios de la base de datos; un `total` o `unit_price`
+  enviado desde el cliente se ignora (prueba `test_manipulated_total_and_price_are_ignored`).
 
-## 3. Dónde vive el carrito y por qué ahí
+## 3. El token en el cliente de React
 
-- **Vive en el cliente**, en `CartContext`, que envuelve a toda la aplicación en `main.jsx`
-  (por encima de las rutas). Por eso el catálogo, el detalle, el contador de la cabecera y la
-  pantalla del carrito leen **las mismas líneas**: no hay una copia por pantalla.
-- **Se guarda en `localStorage`** (`shop.cart`) cada vez que cambia y se lee al arrancar, así
-  que **recargar la página no lo vacía**. También se sincroniza entre pestañas (evento `storage`).
-- **No vive en el servidor** porque mientras el usuario arma el carrito no hace falta
-  identidad ni escribir en la base de datos: se puede comprar sin haber ingresado y solo se pide
-  el ingreso al confirmar. El servidor recibe el carrito una sola vez, al crear el pedido.
-- El total del carrito es **provisional**: el servidor vuelve a leer los precios, calcula el
-  total definitivo y verifica las existencias. Lo que manda el cliente nunca se toma como precio.
+- **Un solo lugar:** `src/services/api.js`. El access token vive **en memoria** (variable del
+  módulo), no en `localStorage` ni en el estado de React; el refresh se guarda en
+  `sessionStorage` para que recargar no cierre la sesión y se borra al cerrar la pestaña. Los
+  componentes solo reciben la identidad (`user`, `isStaff`), nunca un token, y nada se escribe en
+  la consola.
+- **Interceptor de petición:** añade `Authorization: Bearer <access>` a todas las peticiones.
+  Ningún componente pone la cabecera a mano.
+- **Interceptor de respuesta (caducidad):** ante un `401` pide `/auth/token/refresh/` **una vez**
+  (si llegan varios `401` a la vez comparten el mismo refresco) y repite la petición. Si el refresco
+  también falla, borra los tokens, emite `auth:expired` y `AuthContext` lleva a `/ingresar` con el
+  aviso *"Tu sesión venció"*.
+- **Pantallas del personal:** `StaffRoute` protege `/productos/nuevo`, `/productos/:id/editar` y
+  `/examenes/nuevo`; los botones **Nuevo producto**, **Editar** y **Eliminar** solo se muestran a
+  `is_staff`. Esto es comodidad: quien protege de verdad es la API.
 
-## 4. Cuándo se descuenta el stock
+## 4. Variables de entorno
 
-Se descuenta **al crear el pedido** (paso 10). El pedido queda en estado `pending` (pendiente de
-pago) pero las unidades ya están reservadas, de modo que nadie compra algo que ya no existe. Si
-se descontara al pagar, dos clientes podrían tener pedidos por la última unidad y uno se enteraría
-recién al pagar. El costo de reservar al crear es que un pedido no pagado retiene stock: en la
-semana 16 (pasarela de pago) habrá que **devolver las unidades** cuando un pedido se cancele o
-venza sin pagarse.
+| Variable | Proyecto | Para qué |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | `backend/.env` | clave secreta; **sin ella el servidor no arranca** |
+| `DJANGO_DEBUG` | `backend/.env` | `False` si no se define |
+| `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | `backend/.env` | hosts y orígenes del servidor |
+| `CORS_ALLOWED_ORIGINS` | `backend/.env` | orígenes del cliente React autorizados |
+| `JWT_ACCESS_MINUTES`, `LOGIN_THROTTLE_RATE` | `backend/.env` | vida del access token y límite de intentos |
+| `VITE_API_URL` | `frontend/.env.local` | dirección del API. **Va dentro del JavaScript que descarga el navegador**: ahí no se pone ningún secreto |
 
-**Última unidad (paso 11):** con `stock = 1`, el primer pedido responde `201` y deja `stock = 0`;
-el segundo responde `400` con *No hay stock suficiente de "Pelota de fútbol N.º 5": pediste 1 y
-quedan 0.* La interfaz muestra ese mensaje en el carrito, conserva las líneas y el catálogo marca
-el producto como **Agotado**.
-
-**Si los dos pedidos llegaran a la vez:** leer el stock, comprobarlo y restarlo tiene que ser una
-sola operación. Por eso todo ocurre dentro de `transaction.atomic()` y los productos se leen con
-`select_for_update()`, que bloquea esas filas hasta terminar: el segundo pedido espera, ve
-`stock = 0` y se rechaza. En PostgreSQL ese bloqueo es por fila; SQLite (desarrollo) no lo soporta
-y serializa las escrituras de toda la base, con el mismo resultado. Otra opción equivalente es
-restar con `F('stock') - cantidad` y una restricción `CHECK (stock >= 0)`.
+Solo se versionan `backend/.env.example` y `frontend/.env.example`; `.env` y `.env.*` están en
+`.gitignore`. Comprobación antes de subir: `git ls-files | grep -i env` solo lista los dos
+`.env.example`.
 
 ## 5. Cómo levantarlo
 
@@ -86,50 +88,60 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python manage.py migrate              # incluye las tablas de orders y authtoken
-python manage.py seed_catalog         # 3 categorías y 8 productos
+copy .env.example .env                # y poner una DJANGO_SECRET_KEY propia:
+python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+python manage.py migrate              # incluye la lista negra de simplejwt
+python manage.py seed_catalog
 python manage.py createsuperuser
 python manage.py runserver 127.0.0.1:8000
 ```
 
-Los **dos usuarios de prueba** se crean desde el administrador (http://127.0.0.1:8000/admin/ →
-*Usuarios* → *Añadir*) con las credenciales acordadas en clase; no se guardan en el repositorio.
-Pruebas: `python manage.py test catalog accounts orders` (19 pruebas).
+Los usuarios de prueba (un cliente y uno del personal con *Es staff* marcado) se crean desde el
+administrador con las credenciales acordadas en clase; no se guardan en el repositorio.
+Pruebas: `python manage.py test catalog accounts orders` (31 pruebas).
 
 ### Cliente (Node.js 20 o superior)
 
 ```powershell
 cd frontend
+copy .env.example .env.local
 npm install
 npm run dev        # http://localhost:5173
 ```
 
-## 6. Pantallas
+## 6. Informe de auditoría
 
-| Ruta | Pantalla | Identidad |
-|---|---|---|
-| `/` | catálogo con filtro, botón **Agregar al carrito** y enlace al detalle | no |
-| `/productos/:id` | detalle del producto con su foto, precio, existencias y botón para agregar | no |
-| `/carrito` | líneas, cantidad, quitar, total provisional y **Confirmar pedido** | para confirmar |
-| `/ingresar` | formulario controlado con el mensaje de error de la API | no |
-| `/mis-pedidos` | pedidos del usuario con sus líneas y el total confirmado por el servidor | sí |
+Lista de comprobación de la sesión de aula pasada sobre la propia tienda.
+**Estado:** ✅ estaba bien · 🔧 corregido esta semana · ⏳ pendiente.
 
-La cabecera muestra en todas las pantallas el contador del carrito y, si hay sesión, el nombre
-del usuario con la opción **Salir**.
+| # | Comprobación | Hallazgo | Corrección aplicada | Estado |
+|---|---|---|---|---|
+| 1 | Autenticación de la API | El token de `authtoken` no caducaba nunca: si se filtraba, servía para siempre | JWT: access de 15 min, refresh de 1 día con rotación y lista negra; `logout` invalida el refresh | 🔧 |
+| 2 | Permiso por defecto | `DEFAULT_PERMISSION_CLASSES = AllowAny`: toda vista nueva nacía abierta | Por defecto `IsAuthenticated`; lo público se abre explícitamente | 🔧 |
+| 3 | Escritura del catálogo | Cualquiera, **incluso sin token**, podía crear, editar y borrar productos y categorías | `IsStaffOrReadOnly`: lectura pública, escritura solo `is_staff` (cliente `403`, anónimo `401`) | 🔧 |
+| 4 | API de exámenes (labs anteriores) | El CRUD de exámenes también estaba abierto | Mismo permiso `IsStaffOrReadOnly` | 🔧 |
+| 5 | Pedidos sin token | `GET/POST /orders/` ya respondían `401` | — (pruebas con Bearer) | ✅ |
+| 6 | Acceso a pedido ajeno (IDOR) | Ya filtraba por dueño: el pedido ajeno respondía `404` | — (prueba explícita `test_other_users_order_answers_404`) | ✅ |
+| 7 | Total manipulado | El servidor ya ignoraba `total` y `unit_price` del cliente | — (prueba explícita; se envió `total: 0.01` y guardó `120.00`) | ✅ |
+| 8 | Modificar pedidos | La API no expone `PATCH/DELETE` de pedidos | — (`405`, con prueba) | ✅ |
+| 9 | Dónde guarda el token el cliente | El token iba en `localStorage` junto con la identidad, legible por cualquier script y sin caducidad | Access en memoria dentro de `api.js`; refresh en `sessionStorage`; los componentes no ven tokens | 🔧 |
+| 10 | Caducidad en el cliente | Un `401` cerraba la sesión sin intentar renovar | Interceptor: refresco único y, si falla, cierre de sesión y vuelta a `/ingresar` | 🔧 |
+| 11 | Botones de administración | **Nuevo producto / Editar / Eliminar** se mostraban a cualquiera | Solo para `is_staff` + `StaffRoute` | 🔧 |
+| 12 | Clave secreta | `SECRET_KEY` tenía un valor por defecto en el código y la clave original de `startproject` quedó en el historial (lab 8) | Solo se lee de `DJANGO_SECRET_KEY`; sin ella no arranca. Cada máquina genera la suya, así que la del historial ya no firma nada | 🔧 |
+| 13 | `DEBUG` | `DEBUG = True` fijo en el código | Variable `DJANGO_DEBUG`, `False` por defecto | 🔧 |
+| 14 | Hosts y CORS | `ALLOWED_HOSTS` y `CORS_ALLOWED_ORIGINS` escritos a mano | Variables de entorno; CORS sigue sin `ALLOW_ALL` | 🔧 |
+| 15 | Dirección del API en React | `http://127.0.0.1:8000` escrita en `api.js` | `VITE_API_URL` (`.env.example`); solo la dirección, ningún secreto | 🔧 |
+| 16 | Claves en el repositorio | No había `.env` en el repo, pero tampoco estaba ignorado | `.env` y `.env.*` en `.gitignore`; solo se versionan los `.env.example` | 🔧 |
+| 17 | Mensajes del ingreso | Ya daba el mismo mensaje para usuario inexistente y contraseña errada | Se mantiene con simplejwt (`401 "Usuario o contraseña incorrectos."`) | ✅ |
+| 18 | Fuerza bruta en el ingreso | Intentos ilimitados en el login | `ScopedRateThrottle`: 5 intentos por minuto (`429`) | 🔧 |
+| 19 | Contraseñas | Validadores de Django activos (longitud, comunes, numéricas, parecidas al usuario) | — | ✅ |
+| 20 | Dependencias | Versiones fijadas en `requirements.txt` y `package-lock.json`; `npm audit --omit=dev`: 0 vulnerabilidades | — | ✅ |
+| 21 | HTTPS y cabeceras de producción | En local no hay HTTPS: faltan `SECURE_SSL_REDIRECT`, HSTS y cookies `Secure` | Se configuran al desplegar | ⏳ |
+| 22 | Refresh token legible por JavaScript | `sessionStorage` sigue al alcance de un script inyectado (XSS) | Mitigado con vida corta y rotación; lo ideal es una cookie `HttpOnly` | ⏳ |
+| 23 | Subida de imágenes | Pillow valida que sea imagen, pero no hay límite de tamaño | Añadir validador de tamaño en `Product.image` | ⏳ |
+| 24 | Ruta del administrador | El administrador sigue en `/admin/` | Cambiarla o restringirla por IP al desplegar | ⏳ |
+| 25 | Historial de Git | La clave antigua sigue en un commit del lab 8 | Ya no se usa (punto 12); reescribir el historial no compensa en un repo compartido | ⏳ |
 
-## 7. Observaciones
+## 7. Evidencia
 
-- La identidad se obtiene **una sola vez** (en la respuesta del ingreso) y se guarda en el estado
-  y en `localStorage`; las pantallas no vuelven a preguntar a la API quién está dentro. Si el token
-  deja de valer, la primera respuesta `401` cierra la sesión en el cliente.
-- Ocultar `/mis-pedidos` en React no protege nada por sí solo: la API exige el token y filtra por
-  `request.user`, así que un usuario no puede ver pedidos ajenos (`404`).
-- `OrderItem.unit_price` guarda el precio del momento: si el producto cambia de precio, los
-  pedidos antiguos no cambian.
-- `SECRET_KEY` se lee de la variable de entorno `DJANGO_SECRET_KEY`; el valor por defecto solo
-  sirve para desarrollo local.
-- En la semana 15 el token de DRF se reemplaza por JWT.
-
-## 8. Evidencia
-
-Capturas en `docs/capturas/` (`21` en adelante son de este laboratorio).
+Capturas y explicación en el entregable `GLAB-S15-MMONTGOMERY-2026-02.docx` (campus virtual).
