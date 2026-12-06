@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -48,7 +49,8 @@ INSTALLED_APPS = [
     'orders',
     'accounts',
     'rest_framework',
-    'rest_framework.authtoken',
+    'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
 ]
 
 MIDDLEWARE = [
@@ -137,16 +139,27 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # https://www.django-rest-framework.org/topics/api-guide/settings/
 
 REST_FRAMEWORK = {
-    # The client sends "Authorization: Token <key>" (week 15 switches to JWT).
+    # The client sends "Authorization: Bearer <access token>" (JWT, simplejwt).
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10,
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
     ],
+}
+
+SIMPLE_JWT = {
+    # Short-lived access token: if it leaks, it stops working soon.
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.environ.get('JWT_ACCESS_MINUTES', '15'))),
+    # The refresh token renews the access token without asking for the password again.
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    # Each refresh returns a new refresh token and invalidates the previous one.
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
+    'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
 

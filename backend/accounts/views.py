@@ -1,27 +1,18 @@
-from rest_framework import status
-from rest_framework.authtoken.models import Token
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework import serializers, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .serializers import LoginSerializer, UserSerializer
+from .serializers import ShopTokenObtainPairSerializer, UserSerializer
 
 
-class LoginView(APIView):
-    """POST /auth/login/ -> {token, user} or 400 with the error."""
+class ShopTokenObtainPairView(TokenObtainPairView):
+    """POST /auth/token/ -> {access, refresh, user} or 401 with the error."""
 
-    permission_classes = [AllowAny]
-    authentication_classes = []  # the login itself does not need a previous identity
-
-    def post(self, request):
-        serializer = LoginSerializer(data=request.data, context={'request': request})
-        serializer.is_valid(raise_exception=True)
-        user = serializer.validated_data['user']
-        token, _ = Token.objects.get_or_create(user=user)
-        return Response(
-            {'token': token.key, 'user': UserSerializer(user).data},
-            status=status.HTTP_200_OK,
-        )
+    serializer_class = ShopTokenObtainPairSerializer
 
 
 class MeView(APIView):
@@ -33,11 +24,24 @@ class MeView(APIView):
         return Response(UserSerializer(request.user).data)
 
 
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField()
+
+
 class LogoutView(APIView):
-    """POST /auth/logout/ -> deletes the token, so it can no longer be used."""
+    """POST /auth/logout/ {refresh} -> puts the refresh token on the blacklist.
+
+    The access token cannot be revoked (it is not stored), which is why its
+    lifetime is short; what is revoked is the ability to renew it.
+    """
 
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        Token.objects.filter(user=request.user).delete()
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            RefreshToken(serializer.validated_data['refresh']).blacklist()
+        except TokenError:
+            return Response({'detail': 'Token inválido o vencido.'}, status=status.HTTP_400_BAD_REQUEST)
         return Response(status=status.HTTP_204_NO_CONTENT)

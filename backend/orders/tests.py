@@ -1,8 +1,8 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from catalog.models import Category, Product
 
@@ -20,8 +20,8 @@ class OrderApiTests(APITestCase):
         self.luis = User.objects.create_user(username='luis', password='x-test-2')
 
     def login(self, user):
-        token, _ = Token.objects.get_or_create(user=user)
-        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        access = RefreshToken.for_user(user).access_token
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
 
     def test_orders_require_identity(self):
         self.assertEqual(self.client.get('/orders/').status_code, 401)

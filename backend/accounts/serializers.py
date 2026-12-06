@@ -1,5 +1,6 @@
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -16,22 +17,19 @@ class UserSerializer(serializers.ModelSerializer):
         return user.get_full_name() or user.username
 
 
-class LoginSerializer(serializers.Serializer):
-    """Credentials. They are checked against Django's authentication system."""
+class ShopTokenObtainPairSerializer(TokenObtainPairSerializer):
+    """Issues the access/refresh pair and also returns who logged in.
 
-    username = serializers.CharField()
-    password = serializers.CharField(write_only=True, trim_whitespace=False)
+    The client needs the identity (name, is_staff) to draw the header and to
+    decide which buttons to show, so it does not have to decode the token.
+    """
+
+    default_error_messages = {
+        # Same message for unknown user and wrong password: it does not reveal which one failed.
+        'no_active_account': 'Usuario o contraseña incorrectos.',
+    }
 
     def validate(self, attrs):
-        user = authenticate(
-            request=self.context.get('request'),
-            username=attrs['username'],
-            password=attrs['password'],
-        )
-        if user is None:
-            # Same message for unknown user and wrong password: it does not reveal which one failed.
-            raise serializers.ValidationError(
-                'Usuario o contraseña incorrectos.', code='authorization',
-            )
-        attrs['user'] = user
-        return attrs
+        data = super().validate(attrs)
+        data['user'] = UserSerializer(self.user).data
+        return data
