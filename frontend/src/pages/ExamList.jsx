@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteExam, listExams } from '../services/examService.js'
 import { getErrorMessage } from '../services/api.js'
+import { useAuth } from '../hooks/useAuth.js'
 
 function Skeleton() {
   return (
@@ -38,6 +39,7 @@ function ErrorState({ message, onRetry }) {
 }
 
 export default function ExamList() {
+  const { isStaff } = useAuth()
   const [exams, setExams] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -81,7 +83,7 @@ export default function ExamList() {
           <h2>Exámenes</h2>
           <p className="card-sub">{exams.length} registro(s) en la API</p>
         </div>
-        <Link to="/examenes/nuevo" className="btn btn-primary">Nuevo examen</Link>
+        {isStaff && <Link to="/examenes/nuevo" className="btn btn-primary">Nuevo examen</Link>}
       </div>
 
       {exams.length === 0 ? (
@@ -94,7 +96,7 @@ export default function ExamList() {
               <th>Título</th>
               <th>Descripción</th>
               <th>Preguntas</th>
-              <th className="right">Acciones</th>
+              {isStaff && <th className="right">Acciones</th>}
             </tr>
           </thead>
           <tbody>
@@ -104,6 +106,7 @@ export default function ExamList() {
                 <td><strong>{exam.title}</strong></td>
                 <td className="muted">{exam.description || '—'}</td>
                 <td>{exam.questions?.length ?? 0}</td>
+                {isStaff && (
                 <td className="right">
                   <button
                     type="button"
@@ -114,6 +117,7 @@ export default function ExamList() {
                     {deletingId === exam.id ? 'Eliminando…' : 'Eliminar'}
                   </button>
                 </td>
+                )}
               </tr>
             ))}
           </tbody>

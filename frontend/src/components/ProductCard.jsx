@@ -3,7 +3,7 @@ import ProductImage from './ProductImage.jsx'
 import AddToCartButton from './AddToCartButton.jsx'
 import { money } from '../constants/money.js'
 
-export default function ProductCard({ product, deleting, onDelete }) {
+export default function ProductCard({ product, deleting, onDelete, canManage = false }) {
   return (
     <article className="product-card">
       <div className="product-media">
@@ -22,6 +22,7 @@ export default function ProductCard({ product, deleting, onDelete }) {
           </span>
         </div>
         <AddToCartButton product={product} className="btn btn-primary btn-block" />
+        {canManage && (
         <div className="product-actions">
           <Link to={`/productos/${product.id}/editar`} className="btn btn-ghost">Editar</Link>
           <button
@@ -33,6 +34,7 @@ export default function ProductCard({ product, deleting, onDelete }) {
             {deleting ? 'Eliminando…' : 'Eliminar'}
           </button>
         </div>
+        )}
       </div>
     </article>
   )

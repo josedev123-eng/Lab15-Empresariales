@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard.jsx'
 import { listCategories } from '../services/categoryService.js'
 import { deleteProduct, listProducts } from '../services/productService.js'
 import { getErrorMessage } from '../services/api.js'
+import { useAuth } from '../hooks/useAuth.js'
 
 function Skeleton() {
   return (
@@ -42,6 +43,7 @@ function ErrorState({ message, onRetry }) {
 }
 
 export default function CatalogPage() {
+  const { isStaff } = useAuth()
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [selected, setSelected] = useState(null) // category id, or null = all
@@ -97,7 +99,7 @@ export default function CatalogPage() {
             <h2>Catálogo de productos</h2>
             <p className="card-sub">{products.length} producto(s) · GET /catalog/products/</p>
           </div>
-          <Link to="/productos/nuevo" className="btn btn-primary">Nuevo producto</Link>
+          {isStaff && <Link to="/productos/nuevo" className="btn btn-primary">Nuevo producto</Link>}
         </div>
 
         <div className="filters" role="group" aria-label="Filtrar por categoría">
@@ -131,6 +133,7 @@ export default function CatalogPage() {
                 product={product}
                 deleting={deletingId === product.id}
                 onDelete={handleDelete}
+                canManage={isStaff}
               />
             ))}
           </div>
