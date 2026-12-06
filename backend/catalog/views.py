@@ -1,6 +1,8 @@
 from rest_framework import viewsets
 from rest_framework.pagination import PageNumberPagination
 
+from accounts.permissions import IsStaffOrReadOnly
+
 from .models import Category, Product
 from .serializers import CategorySerializer, ProductSerializer
 
@@ -19,6 +21,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
     pagination_class = CatalogPagination
+    permission_classes = [IsStaffOrReadOnly]
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -29,6 +32,7 @@ class ProductViewSet(viewsets.ModelViewSet):
 
     serializer_class = ProductSerializer
     pagination_class = CatalogPagination
+    permission_classes = [IsStaffOrReadOnly]
 
     def get_queryset(self):
         # select_related avoids one extra query per nested category.

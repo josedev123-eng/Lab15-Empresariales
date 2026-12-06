@@ -2,10 +2,12 @@ import shutil
 import tempfile
 from io import BytesIO
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from PIL import Image
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Category, Product
 
@@ -30,6 +32,12 @@ class CatalogApiTests(APITestCase):
         self.home = Category.objects.create(name='Hogar', description='Para la casa')
         self.laptop = Product.objects.create(name='Laptop', price='2500.00', stock=3, category=self.tech)
         self.lamp = Product.objects.create(name='Lámpara', price='80.00', stock=9, category=self.home)
+        User = get_user_model()
+        self.staff = User.objects.create_user(username='tienda', password='x-test-s', is_staff=True)
+        self.customer = User.objects.create_user(username='cliente', password='x-test-c')
+
+    def login(self, user):
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {RefreshToken.for_user(user).access_token}')
 
     def test_product_list_nests_category_in_single_request(self):
         with self.assertNumQueries(2):  # pagination count + products with JOIN
@@ -51,6 +59,7 @@ class CatalogApiTests(APITestCase):
         self.assertEqual(response.data['results'], [])
 
     def test_create_product_with_image_and_category_id(self):
+        self.login(self.staff)
         response = self.client.post('/catalog/products/', {
             'name': 'Mouse', 'description': 'Inalámbrico', 'price': '59.90',
             'stock': 5, 'category_id': self.tech.id, 'image': fake_image(),
@@ -60,6 +69,7 @@ class CatalogApiTests(APITestCase):
         self.assertTrue(response.data['image'].startswith('http'))
 
     def test_create_product_rejects_unknown_category(self):
+        self.login(self.staff)
         response = self.client.post('/catalog/products/', {
             'name': 'X', 'price': '1.00', 'stock': 1, 'category_id': 9999,
         }, format='json')
@@ -67,6 +77,7 @@ class CatalogApiTests(APITestCase):
         self.assertIn('category_id', response.data)
 
     def test_update_and_delete_product(self):
+        self.login(self.staff)
         url = f'/catalog/products/{self.laptop.id}/'
         response = self.client.patch(url, {'price': '2300.00', 'category_id': self.home.id}, format='json')
         self.assertEqual(response.status_code, 200)
@@ -78,3 +89,44 @@ class CatalogApiTests(APITestCase):
         response = self.client.get('/catalog/categories/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data['results']), 2)
+
+
+class CatalogPermissionTests(APITestCase):
+    """Reading is public; writing is only for staff (is_staff)."""
+
+    def setUp(self):
+        self.tech = Category.objects.create(name='Tecnología')
+        self.laptop = Product.objects.create(name='Laptop', price='2500.00', stock=3, category=self.tech)
+        User = get_user_model()
+        self.staff = User.objects.create_user(username='tienda', password='x-test-s', is_staff=True)
+        self.customer = User.objects.create_user(username='cliente', password='x-test-c')
+        self.new_product = {'name': 'Mouse', 'price': '59.90', 'stock': 5, 'category_id': self.tech.id}
+
+    def login(self, user):
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {RefreshToken.for_user(user).access_token}')
+
+    def test_anonymous_can_read_catalog(self):
+        self.assertEqual(self.client.get('/catalog/products/').status_code, 200)
+        self.assertEqual(self.client.get(f'/catalog/products/{self.laptop.id}/').status_code, 200)
+        self.assertEqual(self.client.get('/catalog/categories/').status_code, 200)
+
+    def test_anonymous_cannot_write(self):
+        url = f'/catalog/products/{self.laptop.id}/'
+        self.assertEqual(self.client.post('/catalog/products/', self.new_product, format='json').status_code, 401)
+        self.assertEqual(self.client.patch(url, {'price': '1.00'}, format='json').status_code, 401)
+        self.assertEqual(self.client.delete(url).status_code, 401)
+
+    def test_customer_with_token_cannot_write(self):
+        self.login(self.customer)
+        url = f'/catalog/products/{self.laptop.id}/'
+        self.assertEqual(self.client.post('/catalog/products/', self.new_product, format='json').status_code, 403)
+        self.assertEqual(self.client.patch(url, {'price': '1.00'}, format='json').status_code, 403)
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.assertEqual(self.client.post('/catalog/categories/', {'name': 'X'}, format='json').status_code, 403)
+        self.laptop.refresh_from_db()
+        self.assertEqual(str(self.laptop.price), '2500.00')
+
+    def test_staff_can_write(self):
+        self.login(self.staff)
+        self.assertEqual(self.client.post('/catalog/products/', self.new_product, format='json').status_code, 201)
+        self.assertEqual(self.client.delete(f'/catalog/products/{self.laptop.id}/').status_code, 204)

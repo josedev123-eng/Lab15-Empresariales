@@ -1,4 +1,6 @@
 from rest_framework import viewsets
+
+from accounts.permissions import IsStaffOrReadOnly
 from .models import Exam, Question, Choice
 from .serializers import ExamSerializer, QuestionSerializer, ChoiceSerializer
 
@@ -8,6 +10,7 @@ class ChoiceViewSet(viewsets.ModelViewSet):
 
     queryset = Choice.objects.all()
     serializer_class = ChoiceSerializer
+    permission_classes = [IsStaffOrReadOnly]
 
 
 class QuestionViewSet(viewsets.ModelViewSet):
@@ -19,6 +22,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
 
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
+    permission_classes = [IsStaffOrReadOnly]
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -45,6 +49,7 @@ class ExamViewSet(viewsets.ModelViewSet):
 
     queryset = Exam.objects.all()
     serializer_class = ExamSerializer
+    permission_classes = [IsStaffOrReadOnly]
 
     def get_queryset(self):
         queryset = super().get_queryset()
